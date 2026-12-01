@@ -1096,24 +1096,44 @@ const Flow = (()=>{
     return false;
   }
 
-  function extendTo(r,c){
-    if(drawing===null) return;
+  // one cell of drawing; false if the cell is refused. The caller renders.
+  function stepTo(r,c){
     const ci=drawing, p=paths[ci];
-    if(!p.length) return;
     const [hr,hc]=p[p.length-1];
-    if(hr===r&&hc===c) return;
     const at=p.findIndex(([y,x])=>y===r&&x===c);
-    if(at>=0){ setPath(ci,p.slice(0,at+1)); render(); updateStatus(); return; }   // backtrack
-    if(Math.abs(hr-r)+Math.abs(hc-c)!==1) return;                                 // must be adjacent
+    if(at>=0){ setPath(ci,p.slice(0,at+1)); updateStatus(); return true; }       // backtrack
+    if(Math.abs(hr-r)+Math.abs(hc-c)!==1) return false;                           // must be adjacent
     const dc=dotColor(r,c);
-    if(dc>=0 && dc!==ci) return;                                                  // can't cross another dot
+    if(dc>=0 && dc!==ci) return false;                                            // can't cross another dot
     const o=owner[idx(r,c)];
     if(o>=0 && o!==ci) truncateOther(o,r,c);
-    const np=paths[ci].concat([[r,c]]);
+    const np=p.concat([[r,c]]);
     setPath(ci,np);
     Sfx.link(np.length);
-    if(dc===ci && np.length>1){ drawing=null; Sfx.connect(); buzz(15); }                    // reached the twin
-    render(); updateStatus();
+    if(dc===ci && np.length>1){ drawing=null; Sfx.connect(); buzz(15); }          // reached the twin
+    updateStatus();
+    return true;
+  }
+  // a fast finger skips cells, so walk to it one cell at a time: row first, then column, or the
+  // other way when that cell is another colour's dot or this line itself (which would cut it back)
+  function extendTo(r,c){
+    if(drawing===null || !paths[drawing].length) return;
+    let changed=false;
+    for(let guard=0; drawing!==null && guard<R*C; guard++){
+      const ci=drawing, p=paths[ci], [hr,hc]=p[p.length-1];
+      if(hr===r && hc===c) break;
+      let next=[r,c];
+      if(!p.some(([y,x])=>y===r&&x===c)){
+        const opts=[];
+        if(r!==hr) opts.push([hr+Math.sign(r-hr),hc]);
+        if(c!==hc) opts.push([hr,hc+Math.sign(c-hc)]);
+        next=opts.find(([y,x])=>{ const dc=dotColor(y,x); return !(dc>=0 && dc!==ci) && owner[idx(y,x)]!==ci; });
+      }
+      if(!next || !stepTo(next[0],next[1])) break;
+      changed=true;
+    }
+    if(!changed) return;
+    render();
     if(drawing===null) checkWin();
   }
 

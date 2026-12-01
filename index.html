@@ -754,10 +754,12 @@ document.querySelectorAll('[data-levels]').forEach(b=> b.onclick=()=>Levels.open
 /* ---------- overlay ---------- */
 const overlay=$('overlay');
 let ovAction=null;
-function showOverlay({icon,title,text,main,onMain,stars,extra}){
+// toMenu: the main button already goes back to the menu, so the separate menu button is hidden
+function showOverlay({icon,title,text,main,onMain,stars,extra,toMenu}){
   $('ovIcon').textContent=icon; $('ovTitle').textContent=title;
   $('ovText').textContent=text||''; $('ovMain').textContent=main||'Continue';
   $('ovMain').hidden=!onMain;
+  $('ovMenu').hidden=!!toMenu;
   const sr=$('ovStars');
   if(typeof stars==='number'){
     sr.hidden=false;
@@ -912,7 +914,7 @@ const Ball = (()=>{
         const st=Daily.complete(earned);
         showOverlay({ icon:'🔥', title:'Daily done!', stars:earned,
           text:'Solved in '+moves+' moves. Streak: '+st+' day'+(st===1?'':'s')+'.',
-          main:'Back to menu', onMain:()=>show('menu') });
+          main:'Back to menu', onMain:()=>show('menu'), toMenu:true });
         return;
       }
       showOverlay({
@@ -1169,7 +1171,7 @@ const Flow = (()=>{
         const st=Daily.complete(earned);
         showOverlay({ icon:'🔥', title:'Daily done!', stars:earned,
           text:'Filled in '+draws+' draws. Streak: '+st+' day'+(st===1?'':'s')+'.',
-          main:'Back to menu', onMain:()=>show('menu') });
+          main:'Back to menu', onMain:()=>show('menu'), toMenu:true });
         return;
       }
       showOverlay({
@@ -1836,7 +1838,7 @@ const Escape = (()=>{
         const st=Daily.complete(earned);
         showOverlay({icon:'🔥', title:'Daily done!', stars:earned,
           text:'Cleared in '+moves+' taps. Streak: '+st+' day'+(st===1?'':'s')+'.',
-          main:'Back to menu', onMain:()=>show('menu')});
+          main:'Back to menu', onMain:()=>show('menu'), toMenu:true});
         return;
       }
       showOverlay({icon:'🎉', title:'Level '+level+' cleared!', stars:earned,
@@ -2719,7 +2721,7 @@ const Slide = (()=>{
         const st=Daily.complete(earned);
         showOverlay({icon:'🔥', title:'Daily done!', stars:earned,
           text:'Cleared in '+moves+' moves. Streak: '+st+' day'+(st===1?'':'s')+'.',
-          main:'Back to menu', onMain:()=>show('menu')});
+          main:'Back to menu', onMain:()=>show('menu'), toMenu:true});
         return;
       }
       showOverlay({icon:'🎉', title:'Level '+level+' cleared!', stars:earned,

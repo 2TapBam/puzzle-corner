@@ -619,10 +619,27 @@
 "use strict";
 
 /* ---------- storage ---------- */
+// localStorage is shared by every project on this github.io domain, so all our keys get a prefix
+const PREFIX='pc.';
+const GAME_KEYS=new Set(['stars.total','sfx.on','theme','daily.done','daily.streak']);
+for(const g of ['ball','flow','escape','slide']) for(const s of ['level','max','best','tut.done']) GAME_KEYS.add(g+'.'+s);
 const store = {
-  get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v);}catch(e){return d;} },
-  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+  get(k,d){ try{ const v=localStorage.getItem(PREFIX+k); return v==null?d:JSON.parse(v);}catch(e){return d;} },
+  set(k,v){ try{ localStorage.setItem(PREFIX+k,JSON.stringify(v)); }catch(e){} }
 };
+// one-time move of progress saved before the prefix; an existing pc. key always wins
+(()=>{
+  try{
+    if(localStorage.getItem(PREFIX+'migrated')) return;
+    const old=[];
+    for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(GAME_KEYS.has(k)) old.push(k); }
+    for(const k of old){
+      if(localStorage.getItem(PREFIX+k)==null) localStorage.setItem(PREFIX+k, localStorage.getItem(k));
+      localStorage.removeItem(k);
+    }
+    localStorage.setItem(PREFIX+'migrated','1');
+  }catch(e){}
+})();
 const COLORS = ['--c1','--c2','--c3','--c4','--c5','--c6','--c7','--c8','--c9','--c10'];
 const $ = id => document.getElementById(id);
 const MAXLEVEL = 1000;
@@ -2886,16 +2903,22 @@ const SaveData = (()=>{
   }
   function makeCode(){
     const obj={};
-    for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); obj[k]=localStorage.getItem(k); }
+    for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k.startsWith(PREFIX)) obj[k]=localStorage.getItem(k); }
     try{ return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))); }catch(e){ return ''; }
   }
+  // takes new codes (pc. keys) and old ones (bare keys); anything the game doesn't use is skipped
   function applyCode(code){
     let obj;
     try{ obj=JSON.parse(decodeURIComponent(escape(atob(code.trim())))); }
     catch(e){ return false; }
     if(!obj || typeof obj!=='object') return false;
-    for(const k in obj) localStorage.setItem(k, obj[k]);
-    return true;
+    let n=0;
+    for(const k in obj){
+      const bare=k.startsWith(PREFIX) ? k.slice(PREFIX.length) : k;
+      if(!GAME_KEYS.has(bare) || typeof obj[k]!=='string') continue;
+      localStorage.setItem(PREFIX+bare, obj[k]); n++;
+    }
+    return n>0;
   }
   function enter(){
     summary();
@@ -2945,7 +2968,9 @@ document.querySelectorAll('[data-jump]').forEach(b=>{
 });
 $('sdReset').onclick = ()=>{
   if(!confirm('Reset all progress, stars, and settings on this device? This cannot be undone.')) return;
-  localStorage.clear();
+  const mine=[];
+  for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k.startsWith(PREFIX)) mine.push(k); }
+  mine.forEach(k=>localStorage.removeItem(k));
   Sfx.boom();
   location.reload();
 };

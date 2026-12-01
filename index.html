@@ -760,7 +760,7 @@ $('ovMenu').onclick=()=>show('menu');
 const Ball = (()=>{
   let CAP=4, EMPTY=2, rnd=Math.random;
   let tubes=[], level=1, sel=-1, history=[], moves=0, par=0, assisted=false;
-  let mode='level', pendingDaily=null;
+  let mode='level', pendingDaily=null, dailyDay=null;
 
   function colorCount(l){ return Math.min(4 + Math.floor((l-1)/50), 8); }
   function capFor(l){ return (l%5===0) ? 5 : 4; }
@@ -838,7 +838,7 @@ const Ball = (()=>{
     setHint('Tap a tube, then tap where to pour.');
   }
   function setupDaily(day){
-    mode='daily'; CAP=4; EMPTY=2;
+    mode='daily'; dailyDay=day; CAP=4; EMPTY=2;
     rnd=seeded('daily-ball:'+day);
     tubes=generate(5); sel=-1; history=[]; moves=0; assisted=false;
     par=lowerBound(tubes)+3;
@@ -967,7 +967,7 @@ const Ball = (()=>{
   }
 
   $('ballUndo').onclick=()=>{ const h=history.pop(); if(h){ tubes=h.state; moves=h.moves; sel=-1; updateMoves(); render(); } };
-  $('ballRestart').onclick=()=>newLevel(level);
+  $('ballRestart').onclick=()=>{ if(mode==='daily') setupDaily(dailyDay); else newLevel(level); };
   $('buyTube').onclick=buyTube;
   $('buyHint').onclick=buyHint;
 
@@ -1254,7 +1254,7 @@ const Escape = (()=>{
   // cells outside `ground` and not in `holeSet` are plain void — nothing is drawn there.
   let ground=new Set(), holeSet=new Set(), cells=[], tiles=new Map();
   let level=1, moves=0, par=0, budget=0, busy=false, history=[], assisted=false;
-  let mode='level', pendingDaily=null, lastSize=40;
+  let mode='level', pendingDaily=null, dailyDay=null, lastSize=40;
   let gmode='NORMAL';         // NORMAL | hammer | bomb | drill  (booster targeting state)
   let tutActive=false;
 
@@ -1543,11 +1543,12 @@ const Escape = (()=>{
     syncTargetUI(); updateHud(); Stars.sync();
   }
   function setupDaily(day){
-    mode='daily';
+    mode='daily'; dailyDay=day;
     build(28, {walls:2, brk:1, locked:1, pivots:1, holes:1}, 'daily-escape:'+day);
     $('escLevelBadge').textContent='DAILY';
     setHint("Today's puzzle — clear the board.");
   }
+  function restart(){ if(mode==='daily') setupDaily(dailyDay); else startLevel(level); }
   const baseHint=()=>'Tap a hex — it flies off the way its arrow points, or slides up to whatever blocks it.';
   function setHint(t){ $('escHint').textContent=t; }
   function updateHud(){ $('escMoves').textContent=Math.max(budget-moves,0); }
@@ -1783,7 +1784,7 @@ const Escape = (()=>{
     Sfx.fail();
     showOverlay({icon:'🧱', title:'Everything is jammed',
       text:'No hexagon can move. Undo a few taps, use a booster, or start over.',
-      main:'Try again', onMain:()=>startLevel(level)});
+      main:'Try again', onMain:restart});
   }
 
   function starsFor(){ let s = moves<=par ? 3 : (moves<=par+3 ? 2 : 1); if(assisted) s=Math.min(s,2); return s; }
@@ -1811,7 +1812,7 @@ const Escape = (()=>{
     const canBuy = mode==='level' && Stars.total()>=EXTRA_MOVES_COST;
     showOverlay({icon:'😅', title:'Out of moves',
       text:requiredCount()+' hexagon'+(requiredCount()===1?'':'s')+' still left on the board.',
-      main:'Try again', onMain:()=>startLevel(level),
+      main:'Try again', onMain:restart,
       extra: canBuy ? {text:'+'+EXTRA_MOVES+' moves ('+EXTRA_MOVES_COST+'★)', onClick:()=>{
         if(!Stars.spend(EXTRA_MOVES_COST)){ Sfx.nope(); return; }
         budget+=EXTRA_MOVES; assisted=true; updateHud(); render();
@@ -1922,7 +1923,7 @@ const Escape = (()=>{
     if(busy || gmode!=='NORMAL') return;
     const h=history.pop(); if(h){ tiles=h.tiles; moves=h.moves; render(); }
   };
-  $('escRestart').onclick=()=>{ if(gmode!=='NORMAL'){ gmode='NORMAL'; syncTargetUI(); } startLevel(level); };
+  $('escRestart').onclick=()=>{ if(gmode!=='NORMAL'){ gmode='NORMAL'; syncTargetUI(); } restart(); };
   $('escBack').onclick=()=>{ gmode='NORMAL'; syncTargetUI(); render(); };
   $('escMoveBoost').onclick=()=>arm('move');
   $('escDrill').onclick=()=>arm('drill');

@@ -1657,10 +1657,6 @@ const Escape = (()=>{
     activatePiece(key,t);
   }
   function activatePiece(key,t){
-    history.push(snap());
-    moves++;                                    // the move is consumed the instant it's legal
-    if(tutActive){ tutActive=false; store.set('escape.tut.done', true); }
-
     const occ=new Set(tiles.keys()); occ.delete(key);
     const {dq,dr}=DIRS[t.d];
     let x=t.q+dq, y=t.r+dr, lastFree=null, escaped=false, intoHole=false, brokeKey=null, steps=0;
@@ -1675,6 +1671,14 @@ const Escape = (()=>{
       lastFree=[x,y]; x+=dq; y+=dr; steps++;
     }
     const el=$('escboard').querySelector('[data-k="'+key+'"]');
+    if(!escaped && !lastFree){                   // nothing in front at all — can't budge, costs nothing
+      Sfx.blocked(); buzz(30);
+      if(el){ el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'),300); }
+      return;
+    }
+    history.push(snap());
+    moves++;                                    // the move is consumed the instant it's legal
+    if(tutActive){ tutActive=false; store.set('escape.tut.done', true); }
     const spin = (Math.random()<0.5?-1:1) * (300 + ((Math.random()*180)|0));   // a little variety so every roll doesn't look identical
 
     if(escaped && intoHole){                     // rolls across every cell in between, THEN drops in
@@ -1730,12 +1734,7 @@ const Escape = (()=>{
         if(brokeKey){ tiles.delete(brokeKey); Sfx.boom(); }
         busy=false; tickLocks(); updateHud(); render(); afterMove();
       },240);
-      return;
     }
-
-    Sfx.blocked(); buzz(30); updateHud();        // nothing in front at all — can't budge
-    if(el){ el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'),300); }
-    tickLocks(); afterMove();
   }
 
   // a rotator only holds the 2 or 4 cells at the end of its arms — spin just those, one
@@ -1747,13 +1746,13 @@ const Escape = (()=>{
     const slots=arms.map(d=>{ const {dq,dr}=DIRS[d]; return [pv.q+dq,pv.r+dr]; });
     const contents=slots.map(([q,r])=>tiles.get(k(q,r))||null);
     const el0=$('escboard').querySelector('[data-k="'+key+'"]');
+    if(!contents.some(Boolean)){                 // nothing on any arm to turn — costs nothing
+      Sfx.blocked(); buzz(30);
+      if(el0){ el0.classList.add('shake'); setTimeout(()=>el0.classList.remove('shake'),300); }
+      return;
+    }
     history.push(snap());
     moves++;
-    if(!contents.some(Boolean)){                 // nothing on any arm to turn
-      Sfx.blocked(); buzz(30); updateHud();
-      if(el0){ el0.classList.add('shake'); setTimeout(()=>el0.classList.remove('shake'),300); }
-      tickLocks(); afterMove(); return;
-    }
     busy=true; Sfx.slide(); buzz(18);
     const n=arms.length;
     for(let i=0;i<n;i++){

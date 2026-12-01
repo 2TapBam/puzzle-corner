@@ -1493,7 +1493,7 @@ const Escape = (()=>{
   }
 
   function requiredCount(){ let n=0; for(const t of tiles.values()) if(t.type==='normal'||t.type==='locked') n++; return n; }
-  function snap(){ return {tiles:new Map([...tiles].map(([a,b])=>[a,{...b}])), moves}; }
+  function snap(){ return {tiles:new Map([...tiles].map(([a,b])=>[a,{...b}])), moves, ground:new Set(ground), holeSet:new Set(holeSet)}; }
 
   function enter(){ if(pendingDaily){ const d=pendingDaily; pendingDaily=null; setupDaily(d); } else startLevel(store.get('escape.level',1)||1); }
 
@@ -1921,7 +1921,7 @@ const Escape = (()=>{
   window.addEventListener('resize',()=>{ if(!screens.escape.hidden) render(); });
   $('escUndo').onclick=()=>{
     if(busy || gmode!=='NORMAL') return;
-    const h=history.pop(); if(h){ tiles=h.tiles; moves=h.moves; render(); }
+    const h=history.pop(); if(h){ tiles=h.tiles; moves=h.moves; ground=h.ground; holeSet=h.holeSet; render(); }
   };
   $('escRestart').onclick=()=>{ if(gmode!=='NORMAL'){ gmode='NORMAL'; syncTargetUI(); } restart(); };
   $('escBack').onclick=()=>{ gmode='NORMAL'; syncTargetUI(); render(); };

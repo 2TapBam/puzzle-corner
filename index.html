@@ -1583,7 +1583,7 @@ const Escape = (()=>{
     syncTargetUI(); updateHud(); Stars.sync();
   }
   function setupDaily(day){
-    mode='daily'; dailyDay=day;
+    mode='daily'; dailyDay=day; tutActive=false;
     build(28, {walls:2, brk:1, locked:1, pivots:1, holes:1}, 'daily-escape:'+day);
     $('escLevelBadge').textContent='DAILY';
     setHint("Today's puzzle — clear the board.");

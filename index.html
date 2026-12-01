@@ -181,7 +181,7 @@
 
   /* ---- hexa escape (flat-top hex grid) ---- */
   #escWrap{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;}
-  .escboard{position:relative;margin:auto;}
+  .escboard{position:relative;margin:auto;touch-action:none;}
 
   .ghud{display:flex;align-items:flex-start;justify-content:space-between;gap:4px;margin-bottom:6px;}
   .ghud-side{display:flex;gap:6px;flex:none;}
@@ -1218,7 +1218,9 @@ const Flow = (()=>{
     const p=cellAt(e.clientX,e.clientY); if(!p) return;
     extendTo(p[0],p[1]);
   });
-  window.addEventListener('pointerup', ()=>{ if(drawing!==null){ drawing=null; checkWin(); } });
+  const endDraw=()=>{ if(drawing!==null){ drawing=null; checkWin(); } };
+  window.addEventListener('pointerup', endDraw);
+  window.addEventListener('pointercancel', endDraw);
   window.addEventListener('resize', ()=>{ if(!screens.flow.hidden) render(); });
   $('flowClear').onclick=()=>{ clearAll(); setHint('Cleared — drag from a dot to its twin.'); };
 

@@ -1,6 +1,6 @@
 // Bump this whenever index.html (or anything else cached below) changes, so installed
 // copies pick up the update instead of running stale code offline.
-const CACHE = 'puzzle-corner-v3';
+const CACHE = 'puzzle-corner-v4';
 
 const ASSETS = [
   './',
@@ -26,6 +26,22 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+
+  // Google Fonts: cache-first, so the font still loads offline. The CSS comes back opaque
+  // (status 0) from the @import, so it has to be cached regardless of status.
+  const host = new URL(event.request.url).hostname;
+  if (host === 'fonts.googleapis.com' || host === 'fonts.gstatic.com') {
+    event.respondWith(
+      caches.match(event.request).then((cached) => cached || fetch(event.request).then((res) => {
+        if (res && (res.ok || res.type === 'opaque')) {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+        }
+        return res;
+      }))
+    );
+    return;
+  }
 
   // the page itself: always try the network first so a fix (like this one) shows up on the
   // very next load instead of one launch later, but still fall back to the cached copy when

@@ -9,8 +9,6 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-</head>
-<body>
 <title>Puzzle Corner</title>
 <meta name="theme-color" content="#14131b">
 <style>
@@ -365,6 +363,8 @@
 
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
 </style>
+</head>
+<body>
 
 <!-- reusable rounded flat-top hexagon, referenced by clip-path:url(#hexclip) so every hex
      (ground pavers, holes, tokens) gets soft candy-like rounded corners at any size -->
@@ -757,6 +757,7 @@ let ovAction=null;
 function showOverlay({icon,title,text,main,onMain,stars,extra}){
   $('ovIcon').textContent=icon; $('ovTitle').textContent=title;
   $('ovText').textContent=text||''; $('ovMain').textContent=main||'Continue';
+  $('ovMain').hidden=!onMain;
   const sr=$('ovStars');
   if(typeof stars==='number'){
     sr.hidden=false;
@@ -919,7 +920,7 @@ const Ball = (()=>{
         text: earned===3 ? 'Solved in '+moves+' moves — par was '+par+'.'
             : (assisted ? 'Solved in '+moves+' moves with help. Par is '+par+'.'
                         : 'Solved in '+moves+' moves. Par is '+par+' — try for 3 stars!'),
-        main:'Next level', onMain:()=>newLevel(level+1)
+        main:'Next level', onMain: level<MAXLEVEL ? ()=>newLevel(level+1) : null
       });
     }, 680);
   }
@@ -1174,7 +1175,7 @@ const Flow = (()=>{
       showOverlay({
         icon:'🔗', title:'Level '+level+' solved!', stars:earned,
         text:'Board filled in '+draws+' draws — par is '+par+'.',
-        main:'Next level', onMain:()=>startLevel(level+1)
+        main:'Next level', onMain: level<MAXLEVEL ? ()=>startLevel(level+1) : null
       });
     },260);
   }
@@ -1624,7 +1625,7 @@ const Escape = (()=>{
     if(gmode==='NORMAL'){ hud.hidden=false; tgt.hidden=true; return; }
     hud.hidden=true; tgt.hidden=false;
     const MAP={ hammer:['🔨 Tap a tile to smash it','escHammer'],
-                bomb:['💣 Tap a tile to place the bomb','escBomb'],
+                bomb:['💣 Tap an empty cell to place the bomb','escBomb'],
                 drill:['🛠️ Tap an empty tile to drill a hole','escDrill'] };
     const [label,btnId]=MAP[gmode];
     txt.textContent=label;
@@ -1842,7 +1843,7 @@ const Escape = (()=>{
         text: earned===3 ? 'Perfect — '+moves+' taps, nothing wasted.'
                          : (assisted ? 'Cleared in '+moves+' taps with a booster.'
                                      : 'Cleared in '+moves+' taps. '+par+' is the par for 3 stars.'),
-        main:'Next level', onMain:()=>startLevel(Math.min(level+1,MAXLEVEL))});
+        main:'Next level', onMain: level<MAXLEVEL ? ()=>startLevel(level+1) : null});
     },320);
   }
   function outOfMoves(){
@@ -2725,7 +2726,7 @@ const Slide = (()=>{
         text: earned===3 ? 'Cleared in '+moves+' moves — par was '+par+'.'
             : (assisted ? 'Cleared in '+moves+' moves with help. Par is '+par+'.'
                         : 'Cleared in '+moves+' moves. Par is '+par+' — try for 3 stars!'),
-        main:'Next level', onMain:()=>startLevel(Math.min(level+1,MAXLEVEL))});
+        main:'Next level', onMain: level<MAXLEVEL ? ()=>startLevel(level+1) : null});
     },380);
   }
 

@@ -100,6 +100,7 @@
   .gamecard[data-go="ball"] .emoji{background:linear-gradient(145deg,#ffb454,#ff8a34);}
   .gamecard[data-go="flow"] .emoji{background:linear-gradient(145deg,#5fd3e8,#3266ff);}
   .gamecard[data-go="escape"] .emoji{background:linear-gradient(145deg,#ff8a34,#ff3b47);}
+  .gamecard[data-go="slide"] .emoji{background:linear-gradient(145deg,#a65bff,#3d7bff);}
   #dailyCard .emoji{background:linear-gradient(145deg,#ffd23f,#ff8a34);}
   .gamecard .txt b{display:block;font-size:20px;font-weight:600;}
   .gamecard .txt span{color:var(--muted);font-size:14px;}
@@ -302,6 +303,34 @@
   }
   .gstars{margin:6px auto 0;width:max-content;}
 
+  /* ---- slide out ---- */
+  #slWrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;}
+  .slboard{position:relative;touch-action:none;filter:drop-shadow(0 10px 18px rgba(0,0,0,.32));}
+  .slboard .sltray{position:absolute;left:0;top:0;overflow:visible;}
+  .slgrid{position:absolute;}
+  /* only the painted shape takes touches: an L or U's empty notch must not steal a drag
+     meant for the block sitting inside it */
+  .slblock{position:absolute;left:0;top:0;touch-action:none;will-change:transform;pointer-events:none;}
+  .slblock svg{display:block;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3));pointer-events:none;}
+  .slblock .face{pointer-events:visiblePainted;cursor:grab;}
+  .slblock.snap{transition:transform .14s cubic-bezier(.3,.7,.4,1);}
+  .slblock.held{z-index:5;}
+  .slblock.held .face{cursor:grabbing;}
+  .slblock.held svg{filter:drop-shadow(0 7px 9px rgba(0,0,0,.45)) brightness(1.07);}
+  .slblock.held .rim{stroke-opacity:.95;stroke-width:2.5;}
+  .slblock.iced .face{cursor:not-allowed;}
+  @keyframes slshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6%)}75%{transform:translateX(6%)}}
+  .slblock.shake svg{animation:slshake .26s ease;}
+  .slblock.armed svg{animation:armpulse .9s ease-in-out infinite;}
+  .slblock.armed .face{cursor:pointer;}
+  @keyframes slsmash{to{transform:scale(.2) rotate(25deg);opacity:0}}
+  .slblock.smash svg{animation:slsmash .28s ease-in forwards;transform-origin:50% 50%;}
+  @keyframes gulp{0%,100%{filter:brightness(1)}35%{filter:brightness(1.55)}}
+  .slgate.gulp{animation:gulp .45s ease;}
+  .slhand{position:absolute;font-size:30px;pointer-events:none;z-index:8;margin:-6px 0 0 -10px;
+    animation:sldrag 1.9s ease-in-out infinite;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45));}
+  @keyframes sldrag{0%,12%{translate:0 0;opacity:0}24%{translate:0 0;opacity:1}70%{translate:0 var(--hy);opacity:1}88%,100%{translate:0 var(--hy);opacity:0}}
+
   /* ---- level select ---- */
   .lvgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;overflow-y:auto;padding-bottom:16px;align-content:start;flex:1;}
   .lv{
@@ -353,7 +382,7 @@
     <div class="brand">
       <div class="logo">🧩</div>
       <h2>Puzzle Corner</h2>
-      <p>Two calm puzzles. No ads, ever.</p>
+      <p>Four calm puzzles. No ads, ever.</p>
     </div>
     <div class="cards">
       <button class="gamecard" data-go="ball">
@@ -369,6 +398,11 @@
       <button class="gamecard" data-go="escape">
         <span class="emoji">➡️</span>
         <span class="txt"><b>Hexa Escape</b><span>Clear a path so every hexagon can fly off</span></span>
+        <span class="go">›</span>
+      </button>
+      <button class="gamecard" data-go="slide">
+        <span class="emoji">🧱</span>
+        <span class="txt"><b>Slide Out</b><span>Drag every block out through its colour's gate</span></span>
         <span class="go">›</span>
       </button>
       <button class="gamecard" id="dailyCard">
@@ -400,6 +434,7 @@
         <div class="sd-row"><span>🧪 Ball Sort</span><span id="sdBall">Level 1</span></div>
         <div class="sd-row"><span>🔗 Flow</span><span id="sdFlow">Level 1</span></div>
         <div class="sd-row"><span>➡️ Hexa Escape</span><span id="sdEscape">Level 1</span></div>
+        <div class="sd-row"><span>🧱 Slide Out</span><span id="sdSlide">Level 1</span></div>
       </div>
 
       <div class="sd-card">
@@ -424,6 +459,7 @@
         <div class="sd-jump"><span>🧪 Ball Sort</span><input type="number" min="1" max="1000" id="sdBallLv" class="sd-input"><button class="iconbtn" data-jump="ball">Go</button></div>
         <div class="sd-jump"><span>🔗 Flow</span><input type="number" min="1" max="1000" id="sdFlowLv" class="sd-input"><button class="iconbtn" data-jump="flow">Go</button></div>
         <div class="sd-jump"><span>➡️ Hexa Escape</span><input type="number" min="1" max="1000" id="sdEscapeLv" class="sd-input"><button class="iconbtn" data-jump="escape">Go</button></div>
+        <div class="sd-jump"><span>🧱 Slide Out</span><input type="number" min="1" max="1000" id="sdSlideLv" class="sd-input"><button class="iconbtn" data-jump="slide">Go</button></div>
       </div>
 
       <div class="sd-card">
@@ -519,6 +555,36 @@
     <div class="pill gold gstars">★ <span id="escStars">0</span></div>
   </section>
 
+  <!-- ===== SLIDE OUT ===== -->
+  <section id="slide" class="stage" hidden>
+    <div class="ghud" id="slHud">
+      <div class="ghud-side">
+        <button class="gbtn" data-home title="Home">🏠</button>
+        <button class="gbtn" id="slRestart" title="Restart">↻</button>
+      </div>
+      <div class="ghud-center">
+        <div class="glevel" id="slLevel">LEVEL 1</div>
+        <div class="gstat">Moves: <span id="slMoves">0</span> <small>/ par <span id="slPar">0</span></small></div>
+      </div>
+      <div class="ghud-side">
+        <button class="gbtn ghost" id="slUndo" title="Undo">↶</button>
+        <button class="gbtn ghost" data-sfx title="Sound">🔊</button>
+        <button class="gbtn ghost" data-levels="slide" title="Levels">☰</button>
+      </div>
+    </div>
+    <div class="etarget" id="slTarget" hidden>
+      <button class="gbtn" id="slBack" title="Back">‹</button>
+      <div class="etarget-text">🔨 Tap a block to smash it</div>
+    </div>
+    <div class="hint" id="slHint">Drag each block out through a gate of its colour.</div>
+    <div id="slWrap"><div class="slboard" id="slboard"></div></div>
+    <div class="gboosters">
+      <button class="boosterbtn" id="slHintBtn" title="Hint"><span>💡</span><span class="badge">2★</span></button>
+      <button class="boosterbtn" id="slHammer" title="Smash a block"><span>🔨</span><span class="badge">3★</span></button>
+    </div>
+    <div class="pill gold gstars">★ <span id="slStars">0</span></div>
+  </section>
+
   <!-- ===== LEVEL SELECT ===== -->
   <section id="levels" class="stage" hidden>
     <div class="ghud">
@@ -608,6 +674,7 @@ const Sfx = (()=>{
     fail(){ tone(220,.14,'sawtooth',.07); tone(160,.16,'sawtooth',.06,.05); },
     unlock(){ tone(700,.08,'triangle',.08); tone(980,.1,'triangle',.07,.06); },
     drill(){ tone(200,.05,'sawtooth',.05); tone(240,.05,'sawtooth',.05,.05); tone(180,.05,'sawtooth',.05,.10); },
+    exit(){ tone(620,.07,'sine',.08); tone(930,.12,'triangle',.07,.05); },
     done(){ [523,659,784,1047].forEach((f,i)=>tone(f,.22,'sine',.09,i*.09)); }
   };
 })();
@@ -632,7 +699,7 @@ const Stars = (()=>{
     },
     sync(){
       const t=total;
-      ['menuStars','ballStars','flowStars','escStars','lvStars'].forEach(id=>{ const e=$(id); if(e) e.textContent=t; });
+      ['menuStars','ballStars','flowStars','escStars','slStars','lvStars'].forEach(id=>{ const e=$(id); if(e) e.textContent=t; });
       const bt=$('buyTube'), bh=$('buyHint'), fh=$('flowHintBtn');
       if(bt) bt.disabled = t<3;
       if(bh) bh.disabled = t<2;
@@ -642,12 +709,15 @@ const Stars = (()=>{
       if(edr) edr.disabled = t<2;
       if(eh) eh.disabled = t<2;
       if(eb) eb.disabled = t<3;
+      const sh=$('slHintBtn'), sm=$('slHammer');
+      if(sh) sh.disabled = t<2;
+      if(sm) sm.disabled = t<3;
     }
   };
 })();
 
 /* ---------- screens ---------- */
-const screens = { menu:$('menu'), ball:$('ball'), flow:$('flow'), escape:$('escape'), levels:$('levels'), savedata:$('savedata') };
+const screens = { menu:$('menu'), ball:$('ball'), flow:$('flow'), escape:$('escape'), slide:$('slide'), levels:$('levels'), savedata:$('savedata') };
 function show(name){
   for(const k in screens) screens[k].hidden = (k!==name);
   document.documentElement.classList.toggle('esc-active', name==='escape');
@@ -657,6 +727,7 @@ function show(name){
   if(name==='ball') Ball.enter();
   if(name==='flow') Flow.enter();
   if(name==='escape') Escape.enter();
+  if(name==='slide') Slide.enter();
   if(name==='savedata') SaveData.enter();
 }
 document.querySelectorAll('[data-go]').forEach(b=> b.onclick=()=>show(b.dataset.go));
@@ -1863,10 +1934,843 @@ const Escape = (()=>{
 })();
 
 /* =========================================================
+   SLIDE OUT — drag every block out through a gate of its colour
+   ========================================================= */
+/* SLIDE-CORE-BEGIN */
+// Pure puzzle logic for Slide Out (no DOM): shapes, movement, exits, a solver, and a
+// generator that builds every level backwards from an empty board, so each one is
+// guaranteed solvable, then keeps the candidate whose real difficulty fits the level.
+const SlideCore = (()=>{
+  const BASE = {
+    I1:[[0,0]], I2:[[0,0],[1,0]], I3:[[0,0],[1,0],[2,0]], I4:[[0,0],[1,0],[2,0],[3,0]],
+    O4:[[0,0],[1,0],[0,1],[1,1]], L3:[[0,0],[0,1],[1,1]], L4:[[0,0],[0,1],[0,2],[1,2]],
+    T4:[[0,0],[1,0],[2,0],[1,1]], S4:[[1,0],[2,0],[0,1],[1,1]],
+    P5:[[0,0],[1,0],[0,1],[1,1],[0,2]], X5:[[1,0],[0,1],[1,1],[2,1],[1,2]],
+    U5:[[0,0],[2,0],[0,1],[1,1],[2,1]], V5:[[0,0],[0,1],[0,2],[1,2],[2,2]],
+    R6:[[0,0],[1,0],[0,1],[1,1],[0,2],[1,2]]
+  };
+  function norm(cells){
+    let mx=1e9,my=1e9; for(const [x,y] of cells){ if(x<mx)mx=x; if(y<my)my=y; }
+    return cells.map(([x,y])=>[x-mx,y-my]).sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
+  }
+  function orients(cells){
+    const out=[], seen=new Set();
+    let cur=cells;
+    for(let m=0;m<2;m++){
+      for(let r=0;r<4;r++){
+        cur=cur.map(([x,y])=>[-y,x]);
+        const n=norm(cur), key=n.join(';');
+        if(!seen.has(key)){ seen.add(key); out.push(shapeOf(n)); }
+      }
+      cur=cells.map(([x,y])=>[-x,y]);
+    }
+    return out;
+  }
+  function shapeOf(cells){
+    let w=0,h=0; for(const [x,y] of cells){ if(x+1>w)w=x+1; if(y+1>h)h=y+1; }
+    return {cells, w, h};
+  }
+  const ORIENTS={}; for(const k in BASE) ORIENTS[k]=orients(BASE[k]);
+
+  // which way each side's gate sends a block, and the axis it needs to be allowed to move on
+  const SIDE={ T:{dx:0,dy:-1,axis:2}, B:{dx:0,dy:1,axis:2}, L:{dx:-1,dy:0,axis:1}, R:{dx:1,dy:0,axis:1} };
+
+  // occupancy grid: 0 = empty, otherwise block index + 1
+  function buildOcc(L,pos){
+    const occ=new Int16Array(L.W*L.H);
+    for(let i=0;i<L.blocks.length;i++){
+      const p=pos[i]; if(p<0) continue;
+      const b=L.blocks[i]; prep(L,b);
+      for(const d of b.lin) occ[p+d]=i+1;
+    }
+    return occ;
+  }
+  function stamp(L,occ,i,p,v){
+    const b=L.blocks[i]; prep(L,b);
+    for(const d of b.lin) occ[p+d]=v;
+  }
+  // per-block lookups built once per level: cell offsets as flat indices, and its own gates
+  function prep(L,b){
+    if(b.lin) return;
+    b.lin=b.cells.map(([x,y])=>y*L.W+x);
+    b.myGates=[]; L.gates.forEach((g,gi)=>{ if(g.color===b.color) b.myGates.push(gi); });
+  }
+  function fits(L,occ,i,x,y){
+    const b=L.blocks[i];
+    if(x<0||y<0||x+b.w>L.W||y+b.h>L.H) return false;
+    prep(L,b);
+    const base=y*L.W+x, me=i+1, lin=b.lin;
+    for(let c=0;c<lin.length;c++){ const o=occ[base+lin[c]]; if(o!==0 && o!==me) return false; }
+    return true;
+  }
+  // can block i, sitting at (x,y), slide straight out through gate g right now?
+  function gateFits(L,occ,i,x,y,g){
+    const b=L.blocks[i], s=SIDE[g.side];
+    if(g.color!==b.color) return false;
+    if(b.axis && b.axis!==s.axis) return false;
+    if(s.axis===2){ if(x<g.start||x+b.w>g.start+g.len) return false; }
+    else { if(y<g.start||y+b.h>g.start+g.len) return false; }
+    if(g.side==='T' && y!==0) return false;
+    if(g.side==='B' && y+b.h!==L.H) return false;
+    if(g.side==='L' && x!==0) return false;
+    if(g.side==='R' && x+b.w!==L.W) return false;
+    // a notched shape (U, T, L...) also needs the cells between its far parts and the wall clear
+    for(const [cx,cy] of b.cells){
+      let X=x+cx+s.dx, Y=y+cy+s.dy;
+      while(X>=0&&Y>=0&&X<L.W&&Y<L.H){
+        const o=occ[Y*L.W+X]; if(o!==0 && o!==i+1) return false;
+        X+=s.dx; Y+=s.dy;
+      }
+    }
+    return true;
+  }
+  function exitGate(L,occ,i,x,y){
+    const b=L.blocks[i];
+    if(x!==0 && y!==0 && x+b.w!==L.W && y+b.h!==L.H) return -1;   // not touching any wall
+    prep(L,b);
+    for(const gi of b.myGates) if(gateFits(L,occ,i,x,y,L.gates[gi])) return gi;
+    return -1;
+  }
+  // every position block i can slide to (any path through free cells), with BFS parents for paths.
+  // stopAtExit: return as soon as some reachable spot opens onto a matching gate.
+  // `prev` is a shared buffer: read it (pathTo) before the next reach() call.
+  const STEPS=[[1,0,1],[-1,0,1],[0,1,2],[0,-1,2]];
+  let PREV=new Int16Array(256), MARK=new Int32Array(256), gen=0;
+  function reach(L,occ,pos,i,stopAtExit){
+    const W=L.W, b=L.blocks[i], start=pos[i];
+    if(PREV.length<W*L.H){ PREV=new Int16Array(W*L.H); MARK=new Int32Array(W*L.H); }
+    gen++;
+    const list=[start]; PREV[start]=-1; MARK[start]=gen;
+    let exit=null;
+    for(let h=0;h<list.length;h++){
+      const p=list[h], x=p%W, y=(p/W)|0;
+      const g=exitGate(L,occ,i,x,y);
+      if(g>=0 && !exit){ exit={p,g}; if(stopAtExit) break; }
+      for(const [dx,dy,ax] of STEPS){
+        if(b.axis && b.axis!==ax) continue;
+        const nx=x+dx, ny=y+dy;
+        if(!fits(L,occ,i,nx,ny)) continue;
+        const np=ny*W+nx; if(MARK[np]===gen) continue;
+        MARK[np]=gen; PREV[np]=p; list.push(np);
+      }
+    }
+    return {list, prev:PREV, exit};
+  }
+  function pathTo(prev,p){ const out=[]; while(p>=0){ out.push(p); p=prev[p]; } return out.reverse(); }
+  function frozen(L,i,exits){ return exits < (L.blocks[i].ice||0); }
+
+  // taking an exit the moment it's available is never worse (it only frees space and every
+  // block has to leave sooner or later), so the solver always does that greedily first
+  function closure(L,pos,exits,moves){
+    const occ=buildOcc(L,pos);
+    let changed=true;
+    while(changed){
+      changed=false;
+      for(let i=0;i<pos.length;i++){
+        if(pos[i]<0 || frozen(L,i,exits)) continue;
+        const r=reach(L,occ,pos,i,true);
+        if(r.exit){
+          if(moves) moves.push({i, exit:true, at:r.exit.p, gate:r.exit.g});
+          stamp(L,occ,i,pos[i],0); pos[i]=-1; exits++; changed=true;
+        }
+      }
+    }
+    return exits;
+  }
+  // fewest drags to clear the board: every block's exit, plus as few "park it somewhere
+  // else first" relocations as possible (breadth-first). `budget` caps the flood fills so a
+  // level always builds in the same bounded time on every device; null if it runs out.
+  function solve(L,pos0,exits0,budget){
+    let work=0;
+    const pos=Array.from(pos0), first=[];
+    const ex=closure(L,pos,exits0,first);
+    if(pos.every(v=>v<0)) return {moves:first, relocs:0};
+    const seen=new Set([pos.join(',')]);
+    const queue=[{pos, ex, parent:null, moves:first}];
+    const W=L.W, n=pos.length;
+    for(let h=0;h<queue.length;h++){
+      const node=queue[h];
+      const occ=buildOcc(L,node.pos);
+      const R=[], box=[];
+      for(let i=0;i<n;i++){
+        if(node.pos[i]<0 || frozen(L,i,node.ex)){ R.push(null); box.push(null); continue; }
+        const r=reach(L,occ,node.pos,i,false); work+=r.list.length;
+        const b=L.blocks[i];
+        let x0=1e9,y0=1e9,x1=-1,y1=-1;
+        for(const p of r.list){ const x=p%W, y=(p/W)|0; if(x<x0)x0=x; if(y<y0)y0=y; if(x+b.w>x1)x1=x+b.w; if(y+b.h>y1)y1=y+b.h; }
+        R.push(r); box.push([x0-1,y0-1,x1+1,y1+1]);      // everything j sweeps, plus a 1-cell margin
+      }
+      for(let i=0;i<n;i++){
+        if(!R[i]) continue;
+        const cur=node.pos[i], bi=L.blocks[i];
+        const cx0=cur%W, cy0=(cur/W)|0, cx1=cx0+bi.w, cy1=cy0+bi.h;
+        for(const p of R[i].list){
+          if(p===cur) continue;
+          if(work>budget) return null;
+          const np=node.pos.slice(); np[i]=p;
+          const key=np.join(',');
+          if(seen.has(key)) continue;
+          // the parent had no exits left, and moving block i only frees the cells it left; so
+          // only blocks whose swept area touches those cells can have gained a way out
+          stamp(L,occ,i,cur,0); stamp(L,occ,i,p,i+1);
+          let opens=false;
+          for(let j=0;j<n && !opens;j++){
+            if(j===i || !box[j]) continue;
+            const B=box[j];
+            if(B[2]<=cx0 || cx1<=B[0] || B[3]<=cy0 || cy1<=B[1]) continue;
+            const r=reach(L,occ,np,j,true); work+=r.list.length;
+            if(r.exit) opens=true;
+          }
+          stamp(L,occ,i,p,0); stamp(L,occ,i,cur,i+1);
+          const mv=[{i, to:p}];
+          let ex2=node.ex;
+          if(opens){ ex2=closure(L,np,node.ex,mv); work+=40; }
+          const key2=opens?np.join(','):key;
+          if(opens && seen.has(key2)) continue;
+          seen.add(key); seen.add(key2);
+          const child={pos:np, ex:ex2, parent:node, moves:mv};
+          if(np.every(v=>v<0)){
+            const chain=[]; for(let c=child;c;c=c.parent) chain.push(c.moves);
+            const moves=[].concat(...chain.reverse());
+            return {moves, relocs:moves.filter(m=>!m.exit).length};
+          }
+          queue.push(child);
+        }
+      }
+    }
+    return null;
+  }
+  function exitableNow(L,pos,exits){
+    const occ=buildOcc(L,pos); let n=0;
+    for(let i=0;i<pos.length;i++){
+      if(pos[i]<0 || frozen(L,i,exits)) continue;
+      if(reach(L,occ,pos,i,true).exit) n++;
+    }
+    return n;
+  }
+
+  /* ---------------- generation ---------------- */
+  // how much of the board just falls apart in the obvious order, with no parking at all
+  function tangleScore(L,pos){
+    const p=pos.slice(); closure(L,p,0,null);
+    let cleared=0; for(const v of p) if(v<0) cleared++;
+    return cleared*2 + exitableNow(L,pos,0);
+  }
+  function makeGates(W,H,nc,colors,rnd){
+    for(let tries=0;tries<60;tries++){
+      const gates=[];
+      for(const side of ['T','R','B','L']){
+        const len=(side==='T'||side==='B')?W:H;
+        let p=0;
+        while(p<len){
+          const rem=len-p;
+          let seg=Math.min(rem, 1+((rnd()*4)|0));
+          if(rem-seg===1 && rnd()<0.5) seg=rem;                  // avoid lots of 1-cell leftovers
+          if(seg>=2 && seg<=4 && rnd()<0.6) gates.push({side,start:p,len:seg,color:-1});
+          p+=seg;
+        }
+      }
+      if(gates.length<nc || gates.length>nc+4) continue;
+      for(let i=gates.length-1;i>0;i--){ const j=(rnd()*(i+1))|0; [gates[i],gates[j]]=[gates[j],gates[i]]; }
+      gates.forEach((g,i)=>{ g.color = i<nc ? colors[i] : colors[(rnd()*nc)|0]; });
+      // two same-coloured gates touching on one side would just read as one long gate
+      const clash=gates.some(a=>gates.some(b=>a!==b && a.side===b.side && a.color===b.color && a.start+a.len===b.start));
+      if(clash) continue;
+      const order={T:0,R:1,B:2,L:3};
+      gates.sort((a,b)=>order[a.side]-order[b.side]||a.start-b.start);
+      return gates;
+    }
+    return null;
+  }
+  function pickWeighted(items,weights,rnd){
+    let t=0; for(const w of weights) t+=w;
+    let r=rnd()*t;
+    for(let i=0;i<items.length;i++){ r-=weights[i]; if(r<=0) return items[i]; }
+    return items[items.length-1];
+  }
+  function candidate(P,rnd){
+    const W=P.W, H=P.H;
+    const pal=[0,1,2,3,4,5,6,7];
+    for(let i=pal.length-1;i>0;i--){ const j=(rnd()*(i+1))|0; [pal[i],pal[j]]=[pal[j],pal[i]]; }
+    const gates=makeGates(W,H,P.colors,pal.slice(0,P.colors),rnd);
+    if(!gates) return null;
+    const L={W,H,gates,blocks:[]};
+    const pos=[], events=[];       // events: entries so far at each block's most recent move
+    let occ=new Int16Array(W*H), used=0, fails=0, entries=0;
+    const target=Math.round(W*H*P.fill);
+    while(used<target && fails<80 && L.blocks.length<P.maxBlocks){
+      const g=gates[(rnd()*gates.length)|0], s=SIDE[g.side];
+      const name=pickWeighted(P.shapes.map(x=>x[0]), P.shapes.map(x=>x[1]), rnd);
+      const opts=ORIENTS[name].filter(o=>(s.axis===2?o.w:o.h)<=g.len && o.w<=W && o.h<=H);
+      if(!opts.length){ fails++; continue; }
+      const o=opts[(rnd()*opts.length)|0];
+      const along=g.start+((rnd()*(g.len-(s.axis===2?o.w:o.h)+1))|0);
+      const x = g.side==='L'?0 : g.side==='R'?W-o.w : along;
+      const y = g.side==='T'?0 : g.side==='B'?H-o.h : along;
+      const axis = rnd()<P.axisP ? s.axis : 0;
+      const i=L.blocks.length;
+      L.blocks.push({cells:o.cells, w:o.w, h:o.h, color:g.color, axis, ice:0});
+      pos.push(y*W+x);
+      if(!fits(L,occ,i,x,y) || !gateFits(L,occ,i,x,y,g)){ L.blocks.pop(); pos.pop(); fails++; continue; }
+      // slide it in from its gate to somewhere deeper -- later blocks then fill in behind it
+      const r=reach(L,occ,pos,i,false);
+      const depth=p=>{ const px=p%W, py=(p/W)|0;
+        return g.side==='T'?py : g.side==='B'?H-o.h-py : g.side==='L'?px : W-o.w-px; };
+      pos[i]=pickWeighted(r.list, r.list.map(p=>Math.pow(depth(p)+1, P.depthBias)), rnd);
+      stamp(L,occ,i,pos[i],i+1);
+      used+=o.cells.length; entries++; events[i]=entries; fails=0;
+      // now and then park an earlier block somewhere else, so the reverse solution needs relocations
+      if(rnd()<P.shuffleP && L.blocks.length>1){
+        for(let s2=0;s2<P.shuffleN;s2++){
+          const j=(rnd()*L.blocks.length)|0;
+          const rj=reach(L,occ,pos,j,false);
+          const others=rj.list.filter(p=>p!==pos[j]);
+          if(!others.length) continue;
+          stamp(L,occ,j,pos[j],0);
+          pos[j]=others[(rnd()*others.length)|0];
+          stamp(L,occ,j,pos[j],j+1);
+          events[j]=entries;
+        }
+      }
+    }
+    if(L.blocks.length<P.minBlocks) return null;
+    // tangle: shuffle blocks to wherever leaves the fewest blocks able to leave right away.
+    // every slide is reversible, so the board stays solvable -- it just stops being a plain
+    // "take them out in the obvious order" puzzle and starts needing blocks parked aside.
+    for(let t=0;t<P.tangle;t++){
+      const j=(rnd()*L.blocks.length)|0;
+      const rj=reach(L,occ,pos,j,false);
+      if(rj.list.length<2) continue;
+      const from=pos[j];
+      let best=from, bestV=tangleScore(L,pos)+0.5;       // only move if it actually tangles things
+      for(const p of rj.list){
+        if(p===from) continue;
+        pos[j]=p;
+        const v=tangleScore(L,pos)+rnd()*0.9;
+        if(v<bestV){ bestV=v; best=p; }
+      }
+      pos[j]=from;
+      if(best!==from){ stamp(L,occ,j,from,0); pos[j]=best; stamp(L,occ,j,best,j+1); events[j]=entries; }
+    }
+    // ice: a block can wait for k exits only if at least k blocks entered after its last move
+    const N=L.blocks.length;
+    const iceable=[]; for(let i=0;i<N;i++) if(N-events[i]>=1) iceable.push(i);
+    for(let n=0;n<P.ice && iceable.length;n++){
+      const j=iceable.splice((rnd()*iceable.length)|0,1)[0];
+      L.blocks[j].ice=1+((rnd()*Math.min(N-events[j],3))|0);
+    }
+    L.start=pos.map(p=>p);
+    return L;
+  }
+  // build a few candidates and keep the one whose real solve best fits this level's target
+  function makeLevel(P,rnd){
+    let best=null, bestScore=-1e9;
+    for(let c=0;c<P.cands;c++){
+      const L=candidate(P,rnd);
+      if(!L) continue;
+      const sol=solve(L,L.start,0,P.budget);
+      if(!sol) continue;                         // too tangled to verify quickly -- skip it
+      const N=L.blocks.length;
+      const free=exitableNow(L,L.start,0);
+      let score = -Math.abs(sol.relocs-P.relocs)*6 - (free/N)*4 + rnd()*0.5;
+      if(sol.relocs>P.relocs) score-=4;          // too hard is worse than slightly too easy
+      if(score>bestScore){ bestScore=score; best=L; L.par=sol.moves.length; L.relocs=sol.relocs; L.free=free; }
+    }
+    return best;
+  }
+  return { ORIENTS, SIDE, buildOcc, stamp, fits, gateFits, exitGate, reach, pathTo, frozen, solve, makeLevel };
+})();
+/* SLIDE-CORE-END */
+/* SLIDE-PARAMS-BEGIN */
+// how a level number turns into a board: size, colours, shapes, and how tangled it should be
+function paramsFor(l, rnd){
+  let W=5, H=5;
+  if(l>=5)   { W=5; H=6; }
+  if(l>=15)  { W=6; H=6; }
+  if(l>=31)  { W=6; H=7; }
+  if(l>=71)  { W=7; H=7; }
+  if(l>=201) { W=7; H=8; }
+  if(l>=451) { W=rnd()<0.4?8:7; H=8; }
+  const shapes=[['I2',4],['O4',2],['I1',1],['L3',2],['I3',2]];
+  if(l>=8)  shapes.push(['T4',2],['L4',2]);
+  if(l>=22) shapes.push(['S4',1],['P5',1]);
+  if(l>=55) shapes.push(['X5',1],['U5',1],['V5',1],['R6',1],['I4',1]);
+  const relocs = l<12 ? 0 : l<40 ? (l%3===0?1:0) : l<150 ? 1 : 1+(l%3===0?1:0);
+  return {
+    W, H, shapes,
+    colors: Math.min(3+Math.floor(l/25), W*2-4, 8),
+    fill: Math.min(0.5+l*0.003, 0.74),
+    shuffleP: l<12 ? 0 : Math.min(0.15+l*0.002, 0.5),
+    shuffleN: l<150 ? 1 : 2,
+    relocs,
+    axisP: l<18 ? 0 : Math.min(0.08+(l-18)*0.0006, 0.22),
+    ice: l<35 ? 0 : Math.min(1+Math.floor((l-35)/90), 3),
+    tangle: l<12 ? 0 : Math.min(2+Math.floor(l/40), 14),
+    depthBias: 1.6, minBlocks: 3, maxBlocks: 14, cands: 8, budget: 150000
+  };
+}
+/* SLIDE-PARAMS-END */
+const Slide = (()=>{
+  const C=SlideCore;
+  // block/gate colours, each with its own symbol so colour is never the only cue
+  const PAL=['#ff4d5e','#ff9f1c','#ffd23f','#3ccf5a','#3d7bff','#a65bff','#2ec8e6','#ff6fb5'];
+  const poly=(n,r0,r1,a0)=>{ let d=''; for(let i=0;i<n*(r1?2:1);i++){ const r=(r1&&i%2)?r1:r0, a=a0+i*Math.PI/(r1?n:n/2);
+    d+=(i?'L':'M')+(r*Math.cos(a)).toFixed(3)+','+(r*Math.sin(a)).toFixed(3); } return d+'Z'; };
+  const GLYPHS=[
+    'M0,.82C-1.15,.05-.95-.98,0-.36C.95-.98,1.15,.05,0,.82Z',                                  // heart
+    'M0-.86L.84.7H-.84Z',                                                                     // triangle
+    poly(5,.95,.42,-Math.PI/2),                                                               // star
+    'M-.3-.86H.3V-.3H.86V.3H.3V.86H-.3V.3H-.86V-.3H-.3Z',                                     // plus
+    'M0-.8A.8.8 0 1 1 0 .8A.8.8 0 1 1 0-.8Z',                                                  // circle
+    'M0-.92L.78 0L0 .92L-.78 0Z',                                                              // diamond
+    'M-.6-.72H.6Q.72-.72.72-.6V.6Q.72.72.6.72H-.6Q-.72.72-.72.6V-.6Q-.72-.72-.6-.72Z',          // square
+    poly(6,.88,0,-Math.PI/2)                                                                  // hexagon
+  ];
+  const FR=0.46;                   // wall thickness, in cells
+  const HINT_BUDGET=60000;
+  let L=null, pos=[], exits=0, occ=null;
+  let level=1, moves=0, par=0, assisted=false, history=[], busy=false;
+  let mode='level', pendingDaily=null, hammer=false, tutActive=false;
+  let S=40, drag=null;
+  const cache=new Map();
+
+  function shade(hex,amt){
+    const n=parseInt(hex.slice(1),16); let r=n>>16, g=(n>>8)&255, b=n&255;
+    const t=amt<0?0:255, a=Math.abs(amt);
+    r=Math.round(r+(t-r)*a); g=Math.round(g+(t-g)*a); b=Math.round(b+(t-b)*a);
+    return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1);
+  }
+
+  /* ---------- levels ---------- */
+  function levelFor(key, l){
+    if(cache.has(key)) return cache.get(key);
+    const rnd=seeded(key);
+    const L2=C.makeLevel(paramsFor(l,rnd),rnd);
+    if(cache.size>6) cache.delete(cache.keys().next().value);
+    cache.set(key,L2);
+    return L2;
+  }
+  // a hand-built first level: three blocks, one obvious, one that has to wait its turn
+  function tutorial(){
+    const shape=cells=>{ const s=cells.map(c=>c.join()).sort().join(';');
+      for(const k in C.ORIENTS) for(const o of C.ORIENTS[k]) if(o.cells.map(c=>c.join()).sort().join(';')===s) return o; };
+    const blk=(cells,color)=>{ const o=shape(cells); return {cells:o.cells,w:o.w,h:o.h,color,axis:0,ice:0}; };
+    const T={W:5,H:5,
+      gates:[{side:'T',start:1,len:3,color:4},{side:'R',start:2,len:2,color:2},{side:'B',start:0,len:2,color:3}],
+      blocks:[blk([[0,0],[1,0]],4), blk([[0,0],[1,0],[0,1],[1,1]],2), blk([[0,0],[0,1],[1,1]],3)]};
+    T.start=[1*5+2, 0, 3*5+2]; T.par=3; T.relocs=0;
+    return T;
+  }
+  function load(L2, label){
+    L=L2; pos=L.start.slice(); exits=0; occ=C.buildOcc(L,pos);
+    par=L.par; moves=0; assisted=false; history=[]; busy=false; drag=null;
+    setHammer(false);
+    $('slLevel').textContent=label; $('slPar').textContent=par;
+    updateHud(); Stars.sync(); render();
+  }
+  function startLevel(l){
+    mode='level';
+    level=Math.min(l,MAXLEVEL); store.set('slide.level', level);
+    tutActive = level===1 && !store.get('slide.tut.done',false);
+    load(level===1 ? tutorial() : levelFor('slide:'+level, level), 'LEVEL '+level);
+    setHint(level===1 ? 'Drag a block into the gate of the same colour.' : baseHint());
+    // build the next level while the player is busy with this one, so "Next" is instant
+    if(level<MAXLEVEL) setTimeout(()=>{ if(!screens.slide.hidden) levelFor('slide:'+(level+1), level+1); }, 700);
+  }
+  function setupDaily(day){
+    mode='daily'; tutActive=false;
+    load(levelFor('daily-slide:'+day, 90), 'DAILY');
+    setHint("Today's puzzle — clear every block.");
+  }
+  const baseHint=()=>'Drag each block out through a gate of its colour.';
+  function setHint(t){ $('slHint').textContent=t; }
+  function updateHud(){ $('slMoves').textContent=moves; }
+  function remaining(){ return pos.reduce((n,p)=>n+(p>=0?1:0),0); }
+  function frozen(i){ return C.frozen(L,i,exits); }
+
+  /* ---------- drawing ---------- */
+  // trace a polyomino's outline clockwise, as corner points in cell units
+  function outline(cells){
+    const has=new Set(cells.map(c=>c.join())), next=new Map();
+    for(const [x,y] of cells){
+      if(!has.has(x+','+(y-1))) next.set(x+','+y, [x+1,y]);
+      if(!has.has((x+1)+','+y)) next.set((x+1)+','+y, [x+1,y+1]);
+      if(!has.has(x+','+(y+1))) next.set((x+1)+','+(y+1), [x,y+1]);
+      if(!has.has((x-1)+','+y)) next.set(x+','+(y+1), [x,y]);
+    }
+    const first=next.keys().next().value.split(',').map(Number), pts=[first];
+    for(let p=next.get(first.join()); p.join()!==first.join(); p=next.get(p.join())) pts.push(p);
+    return pts.filter((p,i)=>{ const a=pts[(i+pts.length-1)%pts.length], b=pts[(i+1)%pts.length];
+      return !((a[0]===p[0]&&p[0]===b[0])||(a[1]===p[1]&&p[1]===b[1])); });
+  }
+  // the outline shrunk inward by `ins` px, every corner rounded (outer corners more than inner)
+  function roundPath(pts,ins,rOut,rIn){
+    const n=pts.length, V=[];
+    for(let i=0;i<n;i++){
+      const a=pts[(i+n-1)%n], p=pts[i], b=pts[(i+1)%n];
+      const di=[Math.sign(p[0]-a[0]),Math.sign(p[1]-a[1])], dout=[Math.sign(b[0]-p[0]),Math.sign(b[1]-p[1])];
+      V.push({x:p[0]*S+ins*(-di[1]-dout[1]), y:p[1]*S+ins*(di[0]+dout[0]), di, dout, convex:(di[0]*dout[1]-di[1]*dout[0])>0});
+    }
+    let d='';
+    V.forEach((v,i)=>{
+      const r=v.convex?rOut:rIn;
+      d+=(i?'L':'M')+(v.x-v.di[0]*r).toFixed(1)+','+(v.y-v.di[1]*r).toFixed(1)
+        +'Q'+v.x.toFixed(1)+','+v.y.toFixed(1)+' '+(v.x+v.dout[0]*r).toFixed(1)+','+(v.y+v.dout[1]*r).toFixed(1);
+    });
+    return d+'Z';
+  }
+  function glyph(c,x,y,size,fill){
+    return '<path d="'+GLYPHS[c]+'" transform="translate('+x.toFixed(1)+','+y.toFixed(1)+') scale('+size.toFixed(2)+')" fill="'+fill+'"/>';
+  }
+  function chevron(x,y,k,deg,stroke,w){
+    return '<path d="M'+(x-k)+','+(y+k*.55)+'L'+x+','+(y-k*.55)+'L'+(x+k)+','+(y+k*.55)+'" transform="rotate('+deg+' '+x+' '+y+')"'
+      +' fill="none" stroke="'+stroke+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  }
+  function anchorCell(b){
+    let cx=0,cy=0; for(const [x,y] of b.cells){ cx+=x+.5; cy+=y+.5; } cx/=b.cells.length; cy/=b.cells.length;
+    let best=b.cells[0], bd=1e9;
+    for(const c of b.cells){ const d=Math.hypot(c[0]+.5-cx,c[1]+.5-cy); if(d<bd){ bd=d; best=c; } }
+    return best;
+  }
+  function blockSVG(b,i){
+    const dep=Math.round(S*.1), pts=outline(b.cells), col=PAL[b.color];
+    const face=roundPath(pts,Math.max(1.5,S*.05),S*.2,S*.09);
+    const rim=roundPath(pts,Math.max(1.5,S*.05)+S*.075,S*.14,S*.05);
+    const [ax,ay]=anchorCell(b), gx=(ax+.5)*S, gy=(ay+.5)*S;
+    let h='<svg width="'+b.w*S+'" height="'+(b.h*S+dep)+'" viewBox="0 0 '+b.w*S+' '+(b.h*S+dep)+'">'
+      +'<defs><linearGradient id="slg'+i+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+shade(col,.22)+'"/>'
+      +'<stop offset="1" stop-color="'+col+'"/></linearGradient></defs>'
+      +'<path class="face" d="'+face+'" transform="translate(0,'+dep+')" fill="'+shade(col,-.38)+'"/>'
+      +'<path class="face" d="'+face+'" fill="url(#slg'+i+')"/>'
+      +'<path class="rim" d="'+rim+'" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="1.5"/>'
+      +glyph(b.color,gx,gy+1.2,S*.17,'rgba(255,255,255,.45)')
+      +glyph(b.color,gx,gy,S*.17,'rgba(0,0,0,.26)');
+    if(b.axis){       // slides on one axis only: chevrons either side of the symbol show which
+      const deg=b.axis===1?-90:0, o=S*.31, k=S*.08;
+      const [x1,y1,x2,y2]=b.axis===1?[gx-o,gy,gx+o,gy]:[gx,gy-o,gx,gy+o];
+      h+=chevron(x1,y1,k,deg,'rgba(255,255,255,.85)',2.2)+chevron(x2,y2,k,deg+180,'rgba(255,255,255,.85)',2.2);
+    }
+    if(frozen(i)){
+      const st=(S*.2).toFixed(1);
+      h+='<defs><pattern id="sli'+i+'" width="'+st+'" height="'+st+'" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">'
+        +'<rect width="'+(S*.07).toFixed(1)+'" height="'+st+'" fill="#fff" fill-opacity=".5"/></pattern></defs>'
+        +'<path d="'+face+'" fill="#bfe8ff" fill-opacity=".38"/>'
+        +'<path d="'+face+'" fill="url(#sli'+i+')"/>'
+        +'<path d="'+rim+'" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.5" stroke-dasharray="'+(S*.18).toFixed(1)+' '+(S*.1).toFixed(1)+'"/>'
+        +'<circle cx="'+gx+'" cy="'+gy+'" r="'+(S*.22)+'" fill="#3a6f8f" stroke="#fff" stroke-width="2"/>'
+        +'<text x="'+gx+'" y="'+gy+'" dy=".36em" text-anchor="middle" font-size="'+Math.round(S*.27)+'" font-weight="700" fill="#fff" font-family="Fredoka,system-ui,sans-serif">'+(b.ice-exits)+'</text>';
+    }
+    return h+'</svg>';
+  }
+  function trayMarkup(F,BW,BH){
+    const W=L.W, H=L.H, s=S, gap=Math.max(1.5,s*.045);
+    let h='<svg class="sltray" width="'+BW+'" height="'+BH+'" viewBox="0 0 '+BW+' '+BH+'">'
+      +'<defs><linearGradient id="slFrame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d3953"/><stop offset="1" stop-color="#25222f"/></linearGradient>'
+      +'<linearGradient id="slCell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1824"/><stop offset="1" stop-color="#282537"/></linearGradient></defs>'
+      +'<rect width="'+BW+'" height="'+BH+'" rx="'+Math.round(F*1.1)+'" fill="url(#slFrame)"/>'
+      +'<rect x="'+(F-3)+'" y="'+(F-3)+'" width="'+(W*s+6)+'" height="'+(H*s+6)+'" rx="'+(s*.16)+'" fill="#14121b"/>';
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++)
+      h+='<rect x="'+(F+x*s+gap)+'" y="'+(F+y*s+gap)+'" width="'+(s-2*gap)+'" height="'+(s-2*gap)+'" rx="'+(s*.15)+'" fill="url(#slCell)"/>';
+    L.gates.forEach((g,gi)=>{
+      const col=PAL[g.color], along=g.start*s+3, len=g.len*s-6, t=F-4;
+      let x,y,w,hh,deg;
+      if(g.side==='T'){ x=F+along; y=2; w=len; hh=t; deg=0; }
+      if(g.side==='B'){ x=F+along; y=F+H*s+2; w=len; hh=t; deg=180; }
+      if(g.side==='L'){ x=2; y=F+along; w=t; hh=len; deg=270; }
+      if(g.side==='R'){ x=F+W*s+2; y=F+along; w=t; hh=len; deg=90; }
+      const vert=g.side==='L'||g.side==='R', cx=x+w/2, cy=y+hh/2, k=Math.min(t*.24,s*.12);
+      h+='<g class="slgate" data-g="'+gi+'">'
+        +'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" rx="'+Math.min(t*.45,9)+'" fill="'+col+'"/>'
+        +'<rect x="'+(x+2)+'" y="'+(y+2)+'" width="'+(vert?w*.42:w-4)+'" height="'+(vert?hh-4:hh*.42)+'" rx="'+Math.min(t*.35,7)+'" fill="#fff" fill-opacity=".22"/>'
+        +glyph(g.color,cx,cy,Math.min(t*.3,s*.15),'rgba(0,0,0,.3)');
+      for(const f of [.25,.75]){
+        const px=vert?cx:x+w*f, py=vert?y+hh*f:cy;
+        h+=chevron(px,py,k,deg,'#fff',Math.max(2,t*.13));
+      }
+      h+='</g>';
+    });
+    return h+'</svg>';
+  }
+  function render(){
+    if(!L) return;
+    const wrap=$('slWrap'), board=$('slboard');
+    const availW=Math.min((wrap.clientWidth||340)-4, 520), availH=Math.min((wrap.clientHeight||440)-4, 680);
+    S=Math.max(22, Math.floor(Math.min(availW/(L.W+2*FR), availH/(L.H+2*FR), 68)));
+    const F=Math.round(S*FR), BW=L.W*S+2*F, BH=L.H*S+2*F;
+    board.style.width=BW+'px'; board.style.height=BH+'px';
+    board.innerHTML=trayMarkup(F,BW,BH)
+      +'<div class="slgrid" id="slgrid" style="left:'+F+'px;top:'+F+'px;width:'+L.W*S+'px;height:'+L.H*S+'px"></div>';
+    renderBlocks();
+  }
+  function renderBlocks(){
+    const grid=$('slgrid'); if(!grid) return;
+    grid.innerHTML='';
+    L.blocks.forEach((b,i)=>{
+      if(pos[i]<0) return;
+      const el=document.createElement('div');
+      el.className='slblock'+(frozen(i)?' iced':'')+(hammer?' armed':'');
+      el.dataset.i=i;
+      el.style.width=b.w*S+'px'; el.style.height=b.h*S+'px';
+      el.innerHTML=blockSVG(b,i);
+      place(el,pos[i]%L.W,(pos[i]/L.W)|0);
+      grid.appendChild(el);
+    });
+    if(tutActive && pos[0]>=0){
+      const b=L.blocks[0], x=pos[0]%L.W, y=(pos[0]/L.W)|0;
+      const hand=document.createElement('div'); hand.className='slhand'; hand.textContent='👆';
+      hand.style.left=((x+b.w/2)*S)+'px'; hand.style.top=((y+b.h/2)*S)+'px';
+      hand.style.setProperty('--hy', (-(y+b.h/2)*S - S*.2)+'px');
+      grid.appendChild(hand);
+    }
+  }
+  function place(el,fx,fy){ el.style.transform='translate('+(fx*S).toFixed(1)+'px,'+(fy*S).toFixed(1)+'px)'; }
+  function blockEl(i){ return $('slgrid').querySelector('.slblock[data-i="'+i+'"]'); }
+  function shake(i){
+    const el=blockEl(i); if(!el) return;
+    el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+    setTimeout(()=>el.classList.remove('shake'),300);
+  }
+
+  /* ---------- dragging: the block follows the finger continuously and slides along
+     whatever it touches; positions can sit between cells mid-drag ---------- */
+  const EPS=1e-4;
+  function fitsF(i,fx,fy){
+    const x0=Math.floor(fx+EPS), x1=Math.ceil(fx-EPS), y0=Math.floor(fy+EPS), y1=Math.ceil(fy-EPS);
+    return C.fits(L,occ,i,x0,y0) && (x1===x0 || C.fits(L,occ,i,x1,y0))
+        && (y1===y0 || C.fits(L,occ,i,x0,y1)) && (x1===x0 || y1===y0 || C.fits(L,occ,i,x1,y1));
+  }
+  const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+  // one small step along a single axis: full step, or up to the next cell boundary, or (if it's
+  // nearly lined up with a gap) nudge the other axis into line so it can slip through
+  function step(i,fx,fy,sx,sy){
+    if(fitsF(i,fx+sx,fy+sy)) return [fx+sx,fy+sy];
+    if(sx){
+      const bnd=sx>0?Math.ceil(fx-EPS):Math.floor(fx+EPS);
+      if(Math.abs(bnd-fx)>EPS && fitsF(i,bnd,fy)) return [bnd,fy];
+      const ny=Math.round(fy);
+      if(Math.abs(ny-fy)>EPS && Math.abs(ny-fy)<.45 && L.blocks[i].axis!==1 && fitsF(i,fx+sx,ny))
+        return [fx, fy+clamp(ny-fy,-Math.abs(sx),Math.abs(sx))];
+    } else {
+      const bnd=sy>0?Math.ceil(fy-EPS):Math.floor(fy+EPS);
+      if(Math.abs(bnd-fy)>EPS && fitsF(i,fx,bnd)) return [fx,bnd];
+      const nx=Math.round(fx);
+      if(Math.abs(nx-fx)>EPS && Math.abs(nx-fx)<.45 && L.blocks[i].axis!==2 && fitsF(i,nx,fy+sy))
+        return [fx+clamp(nx-fx,-Math.abs(sy),Math.abs(sy)), fy];
+    }
+    return null;
+  }
+  // touching a matching gate, lined up within it, with nothing in the way: out it goes
+  function gateHere(i,fx,fy){
+    const b=L.blocks[i];
+    const rx=Math.round(fx), ry=Math.round(fy);
+    if(Math.abs(rx-fx)>.34 || Math.abs(ry-fy)>.34) return null;
+    const touching=(fx<EPS)||(fy<EPS)||(fx+b.w>L.W-EPS)||(fy+b.h>L.H-EPS);
+    if(!touching || !C.fits(L,occ,i,rx,ry)) return null;
+    for(let gi=0;gi<L.gates.length;gi++){
+      const g=L.gates[gi];
+      const onWall = g.side==='T'?fy<EPS : g.side==='B'?fy+b.h>L.H-EPS : g.side==='L'?fx<EPS : fx+b.w>L.W-EPS;
+      if(onWall && C.gateFits(L,occ,i,rx,ry,g)) return {gi,x:rx,y:ry};
+    }
+    return null;
+  }
+  function dragTo(tx,ty){
+    const i=drag.i, b=L.blocks[i];
+    tx=clamp(tx,-.6,L.W-b.w+.6); ty=clamp(ty,-.6,L.H-b.h+.6);
+    if(b.axis===1) ty=drag.fy; if(b.axis===2) tx=drag.fx;
+    let fx=drag.fx, fy=drag.fy;
+    for(let it=0;it<80;it++){
+      const dx=tx-fx, dy=ty-fy;
+      if(Math.abs(dx)<.005 && Math.abs(dy)<.005) break;
+      let moved=false;
+      if(Math.abs(dx)>=.005){ const r=step(i,fx,fy,clamp(dx,-.2,.2),0); if(r){ fx=r[0]; fy=r[1]; moved=true; } }
+      if(Math.abs(dy)>=.005){ const r=step(i,fx,fy,0,clamp(dy,-.2,.2)); if(r){ fx=r[0]; fy=r[1]; moved=true; } }
+      const g=gateHere(i,fx,fy);
+      if(g){ drag.fx=fx; drag.fy=fy; return exitFromDrag(g); }
+      if(!moved) break;
+    }
+    drag.fx=fx; drag.fy=fy;
+    place(drag.el,fx,fy);
+  }
+  function snapshot(){ return {pos:pos.slice(), exits, moves}; }
+  function beginDrag(e,i){
+    if(frozen(i)){ Sfx.blocked(); buzz(20); shake(i); setHint('Frozen — clear '+(L.blocks[i].ice-exits)+' more block'+((L.blocks[i].ice-exits)===1?'':'s')+' to thaw it.'); return; }
+    const el=blockEl(i); if(!el) return;
+    const x=pos[i]%L.W, y=(pos[i]/L.W)|0;
+    drag={i, el, fx:x, fy:y, fx0:x, fy0:y, px:e.clientX, py:e.clientY, snap:snapshot(), id:e.pointerId};
+    el.classList.add('held'); el.classList.remove('snap');
+    Sfx.tap();
+  }
+  function endDrag(){
+    if(!drag) return;
+    const d=drag; drag=null;
+    let rx=Math.round(d.fx), ry=Math.round(d.fy);
+    if(!C.fits(L,occ,d.i,rx,ry)){                // can't happen in practice; fall back to any cell it covers
+      const opts=[[Math.floor(d.fx),Math.floor(d.fy)],[Math.ceil(d.fx),Math.floor(d.fy)],[Math.floor(d.fx),Math.ceil(d.fy)],[Math.ceil(d.fx),Math.ceil(d.fy)]];
+      [rx,ry]=opts.find(([a,b])=>C.fits(L,occ,d.i,a,b))||[d.fx0,d.fy0];
+    }
+    d.el.classList.remove('held'); d.el.classList.add('snap'); place(d.el,rx,ry);
+    setTimeout(()=>d.el.classList.remove('snap'),160);
+    const np=ry*L.W+rx;
+    if(np!==pos[d.i]){
+      history.push(d.snap);
+      C.stamp(L,occ,d.i,pos[d.i],0); pos[d.i]=np; C.stamp(L,occ,d.i,np,d.i+1);
+      moves++; updateHud();
+    }
+  }
+  function exitFromDrag(g){
+    const d=drag; drag=null;
+    d.el.classList.remove('held');
+    history.push(d.snap);
+    C.stamp(L,occ,d.i,pos[d.i],0); pos[d.i]=g.y*L.W+g.x; C.stamp(L,occ,d.i,pos[d.i],d.i+1);
+    moves++; updateHud();
+    if(tutActive){ tutActive=false; store.set('slide.tut.done',true); }
+    animateExit(d.i,g.gi);
+  }
+
+  /* ---------- exits, wins ---------- */
+  function animateExit(i,gi,after){
+    busy=true;
+    const g=L.gates[gi], s=C.SIDE[g.side], b=L.blocks[i], el=blockEl(i);
+    const x=pos[i]%L.W, y=(pos[i]/L.W)|0;
+    const dist=(s.axis===2?b.h:b.w)*S+S*.2, dur=Math.min(420,170+dist*.9);
+    const gateEl=$('slboard').querySelector('.slgate[data-g="'+gi+'"]');
+    if(gateEl){ gateEl.classList.remove('gulp'); void gateEl.getBoundingClientRect(); gateEl.classList.add('gulp'); }
+    Sfx.exit(); buzz(14);
+    const t0=performance.now(), M='-60px';
+    const frame=t=>{
+      const k=Math.min(1,(t-t0)/dur), off=dist*(k*k*(1.7-.7*k));
+      if(el){
+        el.style.transform='translate('+(x*S+s.dx*off).toFixed(1)+'px,'+(y*S+s.dy*off).toFixed(1)+'px)';
+        const o=off.toFixed(1)+'px';
+        el.style.clipPath='inset('+(g.side==='T'?o:M)+' '+(g.side==='R'?o:M)+' '+(g.side==='B'?o:M)+' '+(g.side==='L'?o:M)+')';
+      }
+      if(k<1) return requestAnimationFrame(frame);
+      C.stamp(L,occ,i,pos[i],0); pos[i]=-1; exits++;
+      busy=false;
+      if(el) el.remove();
+      if(L.blocks.some((bb,j)=>pos[j]>=0 && bb.ice)) renderBlocks();   // thaw counters tick down
+      if(after) after();
+      if(remaining()===0) win();
+    };
+    requestAnimationFrame(frame);
+  }
+  function animatePath(i,path,done){
+    const el=blockEl(i); busy=true;
+    let seg=0, t0=performance.now();
+    const per=75;
+    const frame=t=>{
+      const k=Math.min(1,(t-t0)/per);
+      const a=path[seg], b=path[Math.min(seg+1,path.length-1)];
+      const ax=a%L.W, ay=(a/L.W)|0, bx=b%L.W, by=(b/L.W)|0;
+      if(el) place(el, ax+(bx-ax)*k, ay+(by-ay)*k);
+      if(k>=1){ seg++; t0=t; if(seg>=path.length-1){ busy=false; return done(); } }
+      requestAnimationFrame(frame);
+    };
+    if(path.length<2){ busy=false; return done(); }
+    requestAnimationFrame(frame);
+  }
+  function starsFor(){ let s = moves<=par ? 3 : (moves<=par+2 ? 2 : 1); if(assisted) s=Math.min(s,2); return s; }
+  function win(){
+    Sfx.done(); buzz([18,40,28]);
+    const earned=starsFor();
+    if(mode==='level'){ Stars.award('slide', level, earned); unlock('slide', level); }
+    setTimeout(()=>{
+      if(mode==='daily'){
+        const st=Daily.complete(earned);
+        showOverlay({icon:'🔥', title:'Daily done!', stars:earned,
+          text:'Cleared in '+moves+' moves. Streak: '+st+' day'+(st===1?'':'s')+'.',
+          main:'Back to menu', onMain:()=>show('menu')});
+        return;
+      }
+      showOverlay({icon:'🎉', title:'Level '+level+' cleared!', stars:earned,
+        text: earned===3 ? 'Cleared in '+moves+' moves — par was '+par+'.'
+            : (assisted ? 'Cleared in '+moves+' moves with help. Par is '+par+'.'
+                        : 'Cleared in '+moves+' moves. Par is '+par+' — try for 3 stars!'),
+        main:'Next level', onMain:()=>startLevel(Math.min(level+1,MAXLEVEL))});
+    },380);
+  }
+
+  /* ---------- boosters ---------- */
+  function setHammer(on){
+    hammer=on;
+    $('slHud').hidden=on; $('slTarget').hidden=!on;
+    $('slHammer').classList.toggle('armed',on);
+    document.querySelectorAll('#slgrid .slblock').forEach(el=>el.classList.toggle('armed',on));
+  }
+  function smash(i){
+    if(!Stars.spend(3)){ Sfx.nope(); setHammer(false); return; }
+    history.push(snapshot()); assisted=true; moves++; updateHud();
+    const el=blockEl(i);
+    Sfx.boom(); buzz(40); setHammer(false);
+    C.stamp(L,occ,i,pos[i],0); pos[i]=-1; exits++;
+    if(el){ el.classList.add('smash'); }
+    busy=true;
+    setTimeout(()=>{ busy=false; renderBlocks(); if(remaining()===0) win(); },300);
+  }
+  function hint(){
+    if(busy || drag) return;
+    const sol=C.solve(L,pos,exits,HINT_BUDGET);
+    if(!sol || !sol.moves.length){ Sfx.nope(); setHint('No quick hint here — try undoing a few moves.'); return; }
+    if(!Stars.spend(2)){ Sfx.nope(); return; }
+    Sfx.buy(); buzz(20); assisted=true;
+    const m=sol.moves[0], target=m.exit?m.at:m.to;
+    const r=C.reach(L,occ,pos,m.i,false), path=C.pathTo(r.prev,target);
+    history.push(snapshot()); moves++; updateHud();
+    if(tutActive){ tutActive=false; store.set('slide.tut.done',true); renderBlocks(); }
+    animatePath(m.i,path,()=>{
+      C.stamp(L,occ,m.i,pos[m.i],0); pos[m.i]=target; C.stamp(L,occ,m.i,target,m.i+1);
+      if(m.exit) animateExit(m.i,m.gate);
+    });
+    setHint(m.exit ? 'That one could leave — worth up to 2 stars now.' : 'Parked out of the way — worth up to 2 stars now.');
+  }
+
+  /* ---------- input ---------- */
+  const board=$('slboard');
+  board.addEventListener('pointerdown',e=>{
+    if(busy || drag) return;
+    const el=e.target.closest && e.target.closest('.slblock'); if(!el) return;
+    e.preventDefault();
+    const i=+el.dataset.i;
+    if(hammer) return smash(i);
+    beginDrag(e,i);
+    if(drag){ try{ board.setPointerCapture(e.pointerId); }catch(err){} }
+  });
+  board.addEventListener('pointermove',e=>{
+    if(!drag || e.pointerId!==drag.id) return;
+    dragTo(drag.fx0+(e.clientX-drag.px)/S, drag.fy0+(e.clientY-drag.py)/S);
+  });
+  const up=e=>{ if(drag && e.pointerId===drag.id) endDrag(); };
+  board.addEventListener('pointerup',up);
+  board.addEventListener('pointercancel',up);
+  board.addEventListener('lostpointercapture',up);
+  window.addEventListener('resize',()=>{ if(!screens.slide.hidden && !drag && !busy) render(); });
+
+  $('slUndo').onclick=()=>{
+    if(busy || drag || hammer) return;
+    const h=history.pop(); if(!h) return;
+    pos=h.pos; exits=h.exits; moves=h.moves; occ=C.buildOcc(L,pos);
+    updateHud(); renderBlocks();
+  };
+  $('slRestart').onclick=()=>{ if(busy) return; if(mode==='daily') load(L,'DAILY'); else startLevel(level); };
+  $('slHintBtn').onclick=hint;
+  $('slHammer').onclick=()=>{
+    if(busy || drag) return;
+    if(hammer) return setHammer(false);
+    if(Stars.total()<3){ Sfx.nope(); return; }
+    Sfx.tap(); setHammer(true);
+  };
+  $('slBack').onclick=()=>setHammer(false);
+
+  return { enter(){ if(pendingDaily){ const d=pendingDaily; pendingDaily=null; setupDaily(d); } else startLevel(store.get('slide.level',1)||1); },
+           start(l){ store.set('slide.level', l); show('slide'); },
+           startDaily(day){ pendingDaily=day; show('slide'); } };
+})();
+
+/* =========================================================
    LEVEL SELECT
    ========================================================= */
-const MODULES={ball:Ball, flow:Flow, escape:Escape};
-const TITLES={ball:'Ball Sort', flow:'Flow', escape:'Hexa Escape'};
+const MODULES={ball:Ball, flow:Flow, escape:Escape, slide:Slide};
+const TITLES={ball:'Ball Sort', flow:'Flow', escape:'Hexa Escape', slide:'Slide Out'};
 const Levels = (()=>{
   const PER=100;
   let game='ball', page=0;
@@ -1912,8 +2816,8 @@ const Daily = (()=>{
   const day = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   const today = ()=>day(new Date());
   const yesterday = ()=>day(new Date(Date.now()-86400000));
-  const ORDER=['ball','flow','escape'];
-  const gameFor = d => ORDER[hash32('pick:'+d)%3];
+  const ORDER=['ball','flow','escape','slide'];
+  const gameFor = d => ORDER[hash32('pick:'+d)%ORDER.length];
   const doneToday = ()=> store.get('daily.done','')===today();
   function streak(){
     const last=store.get('daily.done','');
@@ -1956,6 +2860,7 @@ const SaveData = (()=>{
     $('sdBall').textContent = 'Level '+store.get('ball.level',1);
     $('sdFlow').textContent = 'Level '+store.get('flow.level',1);
     $('sdEscape').textContent = 'Level '+store.get('escape.level',1);
+    $('sdSlide').textContent = 'Level '+store.get('slide.level',1);
   }
   function makeCode(){
     const obj={};
@@ -1979,6 +2884,7 @@ const SaveData = (()=>{
     $('sdBallLv').value = store.get('ball.level',1);
     $('sdFlowLv').value = store.get('flow.level',1);
     $('sdEscapeLv').value = store.get('escape.level',1);
+    $('sdSlideLv').value = store.get('slide.level',1);
   }
   return { enter, makeCode, applyCode, summary };
 })();

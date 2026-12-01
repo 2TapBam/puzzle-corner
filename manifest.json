@@ -1,7 +1,7 @@
 {
   "name": "Puzzle Corner",
   "short_name": "Puzzle Corner",
-  "description": "Ball Sort, Flow, and Hexa Escape — three calm puzzles, no ads, works offline.",
+  "description": "Ball Sort, Flow, Hexa Escape, and Slide Out — four calm puzzles, no ads, works offline.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

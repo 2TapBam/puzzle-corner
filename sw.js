@@ -1,6 +1,6 @@
 // Bump this whenever index.html (or anything else cached below) changes, so installed
 // copies pick up the update instead of running stale code offline.
-const CACHE = 'puzzle-corner-v6';
+const CACHE = 'puzzle-corner-v7';
 
 const ASSETS = [
   './',
